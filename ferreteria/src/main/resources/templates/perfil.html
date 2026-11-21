@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Mi perfil')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('perfil')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar('Mi perfil')}"></header>
+    <section class="content">
+
+        <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <h1 class="titulo">Mi perfil</h1>
+        <p class="text-muted mb-4">Consulta y actualiza tus datos personales y tu contraseña.</p>
+
+        <div class="row g-4">
+            <!-- Resumen de la cuenta -->
+            <div class="col-lg-4">
+                <div class="panel text-center">
+                    <div class="avatar-grande mx-auto mb-3" th:text="${iniciales}">US</div>
+                    <h5 class="fw-bold mb-0" th:text="${perfil.nombreCompleto}">Nombre</h5>
+                    <div class="text-muted mb-3" th:text="${rolEtiqueta}">Rol</div>
+                    <ul class="list-group list-group-flush text-start">
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Usuario</span>
+                            <strong th:text="${perfil.username}">usuario</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Rol</span>
+                            <strong th:text="${#strings.replace(perfil.rol.nombre, 'ROLE_', '')}">ROL</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Correo</span>
+                            <strong th:text="${perfil.email != null} ? ${perfil.email} : 'No registrado'">correo</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Teléfono</span>
+                            <strong th:text="${perfil.telefono != null} ? ${perfil.telefono} : 'No registrado'">teléfono</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Estado</span>
+                            <span class="badge bg-success">Activo</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <!-- Datos personales -->
+                <div class="panel mb-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill"></i> Datos personales</h5>
+                    <form th:action="@{/perfil/datos}" th:object="${datosForm}" method="post" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label fw-semibold">Nombre completo</label>
+                                <input type="text" th:field="*{nombreCompleto}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('nombreCompleto')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{nombreCompleto}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Usuario</label>
+                                <input type="text" class="form-control" th:value="${perfil.username}" disabled>
+                                <div class="form-text" sec:authorize="!hasRole('ADMIN')">El usuario de acceso lo gestiona el administrador.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Rol</label>
+                                <input type="text" class="form-control"
+                                       th:value="${#strings.replace(perfil.rol.nombre, 'ROLE_', '')}" disabled>
+                                <div class="form-text" sec:authorize="!hasRole('ADMIN')">El rol lo asigna el administrador.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Correo electrónico</label>
+                                <input type="email" th:field="*{email}" class="form-control"
+                                       placeholder="nombre@correo.com"
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{email}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Teléfono</label>
+                                <input type="text" th:field="*{telefono}" class="form-control"
+                                       placeholder="987654321"
+                                       th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{telefono}"></div>
+                            </div>
+                        </div>
+                        <div class="alert alert-light border small mt-3 mb-0" sec:authorize="hasRole('ADMIN')">
+                            <i class="bi bi-info-circle"></i>
+                            Como administrador puedes cambiar tu usuario y tu rol, y gestionar a los demás usuarios, en
+                            <a th:href="@{/usuarios/{id}/editar(id=${perfil.id})}" class="fw-semibold">Usuarios y roles</a>.
+                        </div>
+                        <div class="d-flex justify-content-end pt-3 mt-3 border-top">
+                            <button type="submit" class="btn btn-warning fw-bold">Guardar datos</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Cambiar contraseña -->
+                <div class="panel">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock"></i> Cambiar contraseña</h5>
+                    <form th:action="@{/perfil/password}" th:object="${cambioForm}" method="post" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Contraseña actual</label>
+                            <input type="password" th:field="*{passwordActual}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('passwordActual')} ? 'is-invalid'"
+                                   autocomplete="current-password">
+                            <div class="invalid-feedback" th:errors="*{passwordActual}"></div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Nueva contraseña</label>
+                                <input type="password" th:field="*{passwordNueva}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('passwordNueva')} ? 'is-invalid'"
+                                       autocomplete="new-password">
+                                <div class="invalid-feedback" th:errors="*{passwordNueva}"></div>
+                                <div class="form-text">Mínimo 6 caracteres.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Confirmar nueva contraseña</label>
+                                <input type="password" th:field="*{confirmacion}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('confirmacion')} ? 'is-invalid'"
+                                       autocomplete="new-password">
+                                <div class="invalid-feedback" th:errors="*{confirmacion}"></div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end pt-3 mt-3 border-top">
+                            <button type="submit" class="btn btn-warning fw-bold">Guardar contraseña</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

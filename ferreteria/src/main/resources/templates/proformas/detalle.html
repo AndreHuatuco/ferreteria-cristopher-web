@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Detalle de proforma')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('proformas')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar('Detalle de proforma')}"></header>
+    <section class="content">
+
+        <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+                <h1 class="titulo">Proforma N° <span th:text="${proforma.id}"></span></h1>
+                <p class="text-muted mb-0">Cotización de productos. No descuenta stock hasta convertirse en venta.</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a th:href="@{/proformas}" class="btn btn-light">Volver al listado</a>
+
+                <!-- Convertir en venta: solo si está PENDIENTE y vigente -->
+                <form th:if="${proforma.pendiente and !proforma.vencida}"
+                      th:action="@{/proformas/{id}/convertir(id=${proforma.id})}" method="post"
+                      class="d-flex gap-2"
+                      onsubmit="return confirm('¿Convertir esta proforma en venta? Se descontará el stock de los productos.');">
+                    <select name="tipoComprobante" class="form-select">
+                        <option value="BOLETA">Boleta</option>
+                        <option value="FACTURA">Factura</option>
+                        <option value="NOTA_VENTA">Nota de venta</option>
+                    </select>
+                    <button type="submit" class="btn btn-warning fw-bold text-nowrap">
+                        <i class="bi bi-arrow-right-circle"></i> Convertir en venta</button>
+                </form>
+
+                <form th:if="${proforma.pendiente}" th:action="@{/proformas/{id}/anular(id=${proforma.id})}" method="post"
+                      onsubmit="return confirm('¿Anular esta proforma?');">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-x-circle"></i> Anular</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="alert alert-danger" th:if="${proforma.vencida}">
+            Esta proforma está vencida (venció el
+            <strong th:text="${#temporals.format(proforma.fechaVencimiento, 'dd/MM/yyyy')}"></strong>).
+            Ya no se puede convertir en venta: genere una nueva proforma.
+        </div>
+
+        <div class="panel mb-3">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="text-muted small">Cliente</div>
+                    <div class="fw-semibold" th:text="${proforma.cliente.nombre}"></div>
+                    <div class="text-muted small"
+                         th:text="${proforma.cliente.tipoDocumento} + ' ' + ${proforma.cliente.numeroDocumento}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Fecha</div>
+                    <div class="fw-semibold" th:text="${#temporals.format(proforma.fecha, 'dd/MM/yyyy HH:mm')}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Vigencia</div>
+                    <div class="fw-semibold" th:text="${proforma.vigenciaDias} + ' días'"></div>
+                    <div class="text-muted small"
+                         th:text="'Hasta ' + ${#temporals.format(proforma.fechaVencimiento, 'dd/MM/yyyy')}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Vendedor</div>
+                    <div class="fw-semibold" th:text="${proforma.usuario.nombreCompleto}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Estado</div>
+                    <span class="badge"
+                          th:classappend="${proforma.convertida} ? 'bg-success' : (${proforma.anulada} ? 'bg-secondary' : 'bg-warning text-dark')"
+                          th:text="${proforma.estado}"></span>
+                    <span class="badge bg-danger" th:if="${proforma.vencida}">VENCIDA</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Código</th><th>Producto</th><th>Unidad</th>
+                        <th class="text-center">Cantidad</th>
+                        <th class="text-end">Precio unit.</th><th class="text-end">Subtotal</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="d : ${proforma.detalles}">
+                        <td th:text="${d.producto.codigo}"></td>
+                        <td th:text="${d.producto.nombre}"></td>
+                        <td th:text="${d.producto.unidad}"></td>
+                        <td class="text-center" th:text="${d.cantidad}"></td>
+                        <td class="text-end" th:text="'S/ ' + ${#numbers.formatDecimal(d.precioUnitario, 1, 'COMMA', 2, 'POINT')}"></td>
+                        <td class="text-end fw-semibold" th:text="'S/ ' + ${#numbers.formatDecimal(d.subtotal, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td colspan="5" class="text-end fw-bold fs-5">TOTAL</td>
+                        <td class="text-end fw-bold fs-5"
+                            th:text="'S/ ' + ${#numbers.formatDecimal(proforma.total, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

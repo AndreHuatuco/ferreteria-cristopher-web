@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Usuarios y roles')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('usuarios')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar('Usuarios y roles')}"></header>
+    <section class="content">
+
+        <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="titulo">Usuarios y roles</h1>
+                <p class="text-muted mb-0">Crea usuarios, asígnales un rol y controla quién puede ingresar al sistema.</p>
+            </div>
+            <a th:href="@{/usuarios/nuevo}" class="btn btn-warning fw-bold">+ Nuevo usuario</a>
+        </div>
+
+        <div class="panel">
+            <form th:action="@{/usuarios}" method="get" class="row g-2 mb-3">
+                <div class="col-md-5">
+                    <input type="text" name="q" th:value="${q}" class="form-control"
+                           placeholder="Buscar por nombre o usuario">
+                </div>
+                <div class="col-md-3">
+                    <select name="rolId" class="form-select">
+                        <option value="">Todos los roles</option>
+                        <option th:each="r : ${roles}" th:value="${r.id}"
+                                th:selected="${rolId != null and rolId == r.id}"
+                                th:text="${r.nombre == 'ROLE_ADMIN'} ? 'Administrador' : (${r.nombre == 'ROLE_ALMACENERO'} ? 'Almacenero' : 'Vendedor')"></option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid"><button type="submit" class="btn btn-dark">Filtrar</button></div>
+                <div class="col-md-2 d-grid"><a th:href="@{/usuarios}" class="btn btn-light">Limpiar</a></div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Nombre</th><th>Usuario</th><th>Correo</th><th>Teléfono</th>
+                        <th>Rol</th><th>Estado</th><th>Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u : ${usuarios}">
+                        <td class="fw-semibold" th:text="${u.nombreCompleto}"></td>
+                        <td>
+                            <span th:text="${u.username}"></span>
+                            <span th:if="${u.username == #authentication.name}" class="badge bg-light text-dark border ms-1">Tú</span>
+                        </td>
+                        <td th:text="${u.email != null} ? ${u.email} : '—'"></td>
+                        <td th:text="${u.telefono != null} ? ${u.telefono} : '—'"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${u.rol.nombre == 'ROLE_ADMIN'} ? 'bg-warning text-dark' : (${u.rol.nombre == 'ROLE_ALMACENERO'} ? 'bg-primary' : 'bg-info text-dark')"
+                                  th:text="${u.rol.nombre == 'ROLE_ADMIN'} ? 'Administrador' : (${u.rol.nombre == 'ROLE_ALMACENERO'} ? 'Almacenero' : 'Vendedor')"></span>
+                        </td>
+                        <td>
+                            <span class="badge" th:classappend="${u.activo} ? 'bg-success' : 'bg-secondary'"
+                                  th:text="${u.activo} ? 'Activo' : 'Inactivo'"></span>
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a th:href="@{/usuarios/{id}/editar(id=${u.id})}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> Editar</a>
+                                <form th:action="@{/usuarios/{id}/estado(id=${u.id})}" method="post"
+                                      onsubmit="return confirm('¿Cambiar el estado de este usuario?');">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${u.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:disabled="${u.username == #authentication.name}"
+                                            th:text="${u.activo} ? 'Desactivar' : 'Activar'"></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(usuarios)}">
+                        <td colspan="7" class="text-center text-muted py-4">No se encontraron usuarios.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

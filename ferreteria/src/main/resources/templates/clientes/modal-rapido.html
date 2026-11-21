@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Se incluye FUERA del formulario principal (no se pueden anidar formularios).
+     Requiere en la página: un <select id="clienteId"> y el JS de Bootstrap cargado antes. -->
+<div th:fragment="clienteRapido">
+    <div class="modal fade" id="modalCliente" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Nuevo cliente</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formClienteRapido" th:action="@{/clientes/rapido}" method="post" novalidate>
+                        <div class="row g-3">
+                            <div class="col-4">
+                                <label class="form-label fw-semibold">Documento</label>
+                                <select name="tipoDocumento" class="form-select">
+                                    <option value="DNI">DNI</option>
+                                    <option value="RUC">RUC</option>
+                                </select>
+                            </div>
+                            <div class="col-8">
+                                <label class="form-label fw-semibold">Número</label>
+                                <input type="text" name="numeroDocumento" maxlength="11" class="form-control"
+                                       placeholder="8 u 11 dígitos">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Nombre o razón social</label>
+                                <input type="text" name="nombre" maxlength="120" class="form-control">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold">Teléfono</label>
+                                <input type="text" name="telefono" maxlength="9" class="form-control">
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label fw-semibold">Dirección</label>
+                                <input type="text" name="direccion" maxlength="150" class="form-control">
+                            </div>
+                        </div>
+                        <div id="clienteRapidoError" class="alert alert-danger d-none py-2 mt-3 mb-0"></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btnGuardarCliente" class="btn btn-warning fw-bold">Guardar cliente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var form = document.getElementById('formClienteRapido');
+            var errorEl = document.getElementById('clienteRapidoError');
+            var modalEl = document.getElementById('modalCliente');
+
+            document.getElementById('btnGuardarCliente').addEventListener('click', function () {
+                errorEl.classList.add('d-none');
+                // form.action y el campo oculto _csrf los genera Thymeleaf en el formulario
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+                    body: new URLSearchParams(new FormData(form)).toString()
+                }).then(function (r) {
+                    return r.text().then(function (t) { return {ok: r.ok, texto: t}; });
+                }).then(function (res) {
+                    if (res.ok && res.texto.indexOf('OK|') === 0) {
+                        var partes = res.texto.split('|');
+                        var id = partes[1];
+                        var etiqueta = partes.slice(2).join('|');
+                        var select = document.getElementById('clienteId');
+                        select.appendChild(new Option(etiqueta, id, true, true));  // queda seleccionado
+                        form.reset();
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    } else {
+                        errorEl.textContent = res.ok ? 'No se pudo guardar el cliente.' : res.texto;
+                        errorEl.classList.remove('d-none');
+                    }
+                }).catch(function () {
+                    errorEl.textContent = 'No se pudo conectar con el servidor. Intente de nuevo.';
+                    errorEl.classList.remove('d-none');
+                });
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

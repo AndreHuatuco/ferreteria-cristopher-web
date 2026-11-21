@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Registrar compra')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('compra-nueva')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar('Registrar compra')}"></header>
+    <section class="content">
+
+        <h1 class="titulo">Registrar compra</h1>
+        <p class="text-muted mb-3">Elige el proveedor y agrega los productos comprados. Al guardar, el stock aumenta automáticamente.</p>
+
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <form th:action="@{/compras/guardar}" th:object="${compraForm}" method="post" novalidate>
+
+            <div class="panel mb-3">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Proveedor</label>
+                        <select th:field="*{proveedorId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('proveedorId')} ? 'is-invalid'">
+                            <option value="">Seleccionar proveedor</option>
+                            <option th:each="p : ${proveedores}" th:value="${p.id}"
+                                    th:text="${p.razonSocial + ' (RUC ' + p.ruc + ')'}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{proveedorId}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Registrado por</label>
+                        <input type="text" class="form-control" disabled
+                               th:value="${#authentication.name}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Productos de la compra</h5>
+                    <button type="button" id="btnAgregar" class="btn btn-dark btn-sm">
+                        <i class="bi bi-plus-lg"></i> Agregar producto</button>
+                </div>
+
+                <div th:if="${#fields.hasErrors('lineas')}" class="alert alert-danger py-2"
+                     th:errors="*{lineas}"></div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                        <tr>
+                            <th style="min-width:280px">Producto</th>
+                            <th style="width:130px">Cantidad</th>
+                            <th style="width:160px">Precio unit. (S/)</th>
+                            <th style="width:140px" class="text-end">Subtotal (S/)</th>
+                            <th style="width:50px"></th>
+                        </tr>
+                        </thead>
+                        <tbody id="cuerpoLineas">
+                        <tr class="fila" th:each="l, st : *{lineas}">
+                            <td>
+                                <select th:name="|lineas[${st.index}].productoId|"
+                                        class="form-select form-select-sm sel-producto"
+                                        th:classappend="${#fields.hasErrors('lineas[__${st.index}__].productoId')} ? 'is-invalid'">
+                                    <option value="">Seleccionar producto</option>
+                                    <option th:each="p : ${productos}" th:value="${p.id}"
+                                            th:attr="data-precio=${p.precioCompra}"
+                                            th:selected="${l.productoId != null and l.productoId == p.id}"
+                                            th:text="${p.codigo + ' - ' + p.nombre + ' (stock: ' + p.stock + ')'}"></option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{lineas[__${st.index}__].productoId}"></div>
+                            </td>
+                            <td>
+                                <input type="number" min="1" step="1" th:name="|lineas[${st.index}].cantidad|"
+                                       th:value="${l.cantidad}" class="form-control form-control-sm inp-cantidad"
+                                       th:classappend="${#fields.hasErrors('lineas[__${st.index}__].cantidad')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{lineas[__${st.index}__].cantidad}"></div>
+                            </td>
+                            <td>
+                                <input type="number" min="0.01" step="0.01" th:name="|lineas[${st.index}].precioUnitario|"
+                                       th:value="${l.precioUnitario}" class="form-control form-control-sm inp-precio"
+                                       th:classappend="${#fields.hasErrors('lineas[__${st.index}__].precioUnitario')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{lineas[__${st.index}__].precioUnitario}"></div>
+                            </td>
+                            <td class="text-end fw-semibold"><span class="sub">0.00</span></td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-quitar" title="Quitar fila">
+                                    <i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold fs-5">TOTAL DE LA COMPRA</td>
+                            <td class="text-end fw-bold fs-5">S/ <span id="totalCompra">0.00</span></td>
+                            <td></td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
+                    <a th:href="@{/compras}" class="btn btn-light">Cancelar</a>
+                    <button type="submit" class="btn btn-warning fw-bold">Guardar compra</button>
+                </div>
+            </div>
+        </form>
+    </section>
+</main>
+
+<script>
+    (function () {
+        var cuerpo = document.getElementById('cuerpoLineas');
+        var totalEl = document.getElementById('totalCompra');
+
+        function fmt(n) {
+            return n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        // Renumera los name="lineas[0]...", lineas[1]... para que Spring reciba la lista sin huecos
+        function reindexar() {
+            cuerpo.querySelectorAll('tr.fila').forEach(function (tr, i) {
+                tr.querySelectorAll('[name]').forEach(function (el) {
+                    el.name = el.name.replace(/lineas\[\d+\]/, 'lineas[' + i + ']');
+                });
+            });
+        }
+
+        // Subtotal de cada fila y total general (solo vista; el servidor vuelve a calcular)
+        function recalcular() {
+            var total = 0;
+            cuerpo.querySelectorAll('tr.fila').forEach(function (tr) {
+                var c = parseFloat(tr.querySelector('.inp-cantidad').value) || 0;
+                var p = parseFloat(tr.querySelector('.inp-precio').value) || 0;
+                var s = Math.round(c * p * 100) / 100;
+                tr.querySelector('.sub').textContent = fmt(s);
+                total += s;
+            });
+            totalEl.textContent = fmt(total);
+        }
+
+        document.getElementById('btnAgregar').addEventListener('click', function () {
+            var nueva = cuerpo.querySelector('tr.fila').cloneNode(true);
+            nueva.querySelectorAll('.invalid-feedback').forEach(function (e) { e.remove(); });
+            nueva.querySelectorAll('.is-invalid').forEach(function (e) { e.classList.remove('is-invalid'); });
+            nueva.querySelector('select').selectedIndex = 0;
+            nueva.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+            cuerpo.appendChild(nueva);
+            reindexar();
+            recalcular();
+        });
+
+        cuerpo.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('.btn-quitar');
+            if (!btn) return;
+            var filas = cuerpo.querySelectorAll('tr.fila');
+            var tr = btn.closest('tr');
+            if (filas.length > 1) {
+                tr.remove();
+            } else {                       // siempre debe quedar una fila
+                tr.querySelector('select').selectedIndex = 0;
+                tr.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+            }
+            reindexar();
+            recalcular();
+        });
+
+        cuerpo.addEventListener('change', function (ev) {
+            if (ev.target.classList.contains('sel-producto')) {
+                // Al elegir un producto se sugiere su último precio de compra (se puede cambiar)
+                var op = ev.target.options[ev.target.selectedIndex];
+                var tr = ev.target.closest('tr');
+                var precio = op ? op.getAttribute('data-precio') : null;
+                if (precio) {
+                    tr.querySelector('.inp-precio').value = parseFloat(precio).toFixed(2);
+                }
+                if (!tr.querySelector('.inp-cantidad').value) {
+                    tr.querySelector('.inp-cantidad').value = 1;
+                }
+            }
+            recalcular();
+        });
+        cuerpo.addEventListener('input', recalcular);
+
+        recalcular();
+    })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

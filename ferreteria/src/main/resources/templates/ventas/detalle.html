@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Detalle de venta')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('ventas')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar('Detalle de venta')}"></header>
+    <section class="content">
+
+        <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="titulo">Venta N° <span th:text="${venta.id}"></span></h1>
+                <p class="text-muted mb-0">Detalle de los productos vendidos.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/ventas}" class="btn btn-light">Volver al listado</a>
+                <form th:unless="${venta.anulada}" th:action="@{/ventas/{id}/anular(id=${venta.id})}" method="post"
+                      onsubmit="return confirm('¿Anular esta venta? El stock de los productos será devuelto.');">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-x-circle"></i> Anular venta</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel mb-3">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="text-muted small">Cliente</div>
+                    <div class="fw-semibold" th:text="${venta.nombreCliente}"></div>
+                    <div class="text-muted small" th:if="${venta.cliente != null}"
+                         th:text="${venta.cliente.tipoDocumento} + ' ' + ${venta.cliente.numeroDocumento}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Comprobante</div>
+                    <div class="fw-semibold" th:text="${venta.tipoComprobante}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Fecha</div>
+                    <div class="fw-semibold" th:text="${#temporals.format(venta.fecha, 'dd/MM/yyyy HH:mm')}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Vendedor</div>
+                    <div class="fw-semibold" th:text="${venta.usuario.nombreCompleto}"></div>
+                </div>
+                <div class="col-md-2">
+                    <div class="text-muted small">Estado</div>
+                    <span class="badge" th:classappend="${venta.anulada} ? 'bg-secondary' : 'bg-success'"
+                          th:text="${venta.estado}"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Código</th><th>Producto</th><th>Unidad</th>
+                        <th class="text-center">Cantidad</th>
+                        <th class="text-end">Precio unit.</th><th class="text-end">Subtotal</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="d : ${venta.detalles}">
+                        <td th:text="${d.producto.codigo}"></td>
+                        <td th:text="${d.producto.nombre}"></td>
+                        <td th:text="${d.producto.unidad}"></td>
+                        <td class="text-center" th:text="${d.cantidad}"></td>
+                        <td class="text-end" th:text="'S/ ' + ${#numbers.formatDecimal(d.precioUnitario, 1, 'COMMA', 2, 'POINT')}"></td>
+                        <td class="text-end fw-semibold" th:text="'S/ ' + ${#numbers.formatDecimal(d.subtotal, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td colspan="5" class="text-end fw-bold fs-5">TOTAL</td>
+                        <td class="text-end fw-bold fs-5"
+                            th:text="'S/ ' + ${#numbers.formatDecimal(venta.total, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

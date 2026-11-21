@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Usuario')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('usuarios')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar(${esNuevo} ? 'Nuevo usuario' : 'Editar usuario')}"></header>
+    <section class="content">
+
+        <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <h1 class="titulo" th:text="${esNuevo} ? 'Nuevo usuario' : 'Editar usuario'">Usuario</h1>
+        <p class="text-muted mb-3" th:text="${esNuevo} ? 'Registra un nuevo usuario y asígnale un rol.' : 'Modifica los datos, el usuario y el rol.'"></p>
+
+        <div th:if="${!esNuevo and usuario.username == #authentication.name}" class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            Estás editando <strong>tu propia cuenta</strong>. Si cambias tu usuario o tu rol, se cerrará tu sesión
+            y deberás iniciar sesión de nuevo.
+        </div>
+
+        <!-- ============ Datos del usuario ============ -->
+        <div class="panel mb-4">
+            <form th:action="${esNuevo} ? @{/usuarios/guardar} : @{/usuarios/{id}/actualizar(id=${usuarioId})}"
+                  th:object="${usuarioForm}" method="post" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label class="form-label fw-semibold">Nombre completo</label>
+                        <input type="text" th:field="*{nombreCompleto}" class="form-control"
+                               th:classappend="${#fields.hasErrors('nombreCompleto')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{nombreCompleto}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Usuario (para iniciar sesión)</label>
+                        <input type="text" th:field="*{username}" class="form-control" autocomplete="off"
+                               th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{username}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Rol</label>
+                        <select th:field="*{rolId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('rolId')} ? 'is-invalid'">
+                            <option value="">Seleccionar rol</option>
+                            <option th:each="r : ${roles}" th:value="${r.id}"
+                                    th:text="${r.nombre == 'ROLE_ADMIN'} ? 'Administrador' : (${r.nombre == 'ROLE_ALMACENERO'} ? 'Almacenero' : 'Vendedor')"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{rolId}"></div>
+                        <div class="form-text">
+                            Administrador: acceso total · Almacenero: productos y compras · Vendedor: consulta de productos y ventas.
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Correo electrónico</label>
+                        <input type="email" th:field="*{email}" class="form-control" placeholder="nombre@correo.com"
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{email}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Teléfono</label>
+                        <input type="text" th:field="*{telefono}" class="form-control" placeholder="987654321"
+                               th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{telefono}"></div>
+                    </div>
+
+                    <!-- Contraseña inicial: solo al crear -->
+                    <th:block th:if="${esNuevo}">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Contraseña inicial</label>
+                            <input type="password" th:field="*{password}" class="form-control" autocomplete="new-password"
+                                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{password}"></div>
+                            <div class="form-text">Mínimo 6 caracteres. El usuario podrá cambiarla en "Mi perfil".</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Confirmar contraseña</label>
+                            <input type="password" th:field="*{confirmacion}" class="form-control" autocomplete="new-password"
+                                   th:classappend="${#fields.hasErrors('confirmacion')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{confirmacion}"></div>
+                        </div>
+                    </th:block>
+                </div>
+                <div class="d-flex justify-content-end gap-2 pt-3 mt-3 border-top">
+                    <a th:href="@{/usuarios}" class="btn btn-light">Cancelar</a>
+                    <button type="submit" class="btn btn-warning fw-bold"
+                            th:text="${esNuevo} ? 'Crear usuario' : 'Guardar cambios'">Guardar</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ============ Restablecer contraseña: solo al editar ============ -->
+        <div class="panel" th:unless="${esNuevo}">
+            <h5 class="fw-bold mb-1"><i class="bi bi-key"></i> Restablecer contraseña</h5>
+            <p class="text-muted small mb-3">Asigna una nueva contraseña a este usuario (por ejemplo, si la olvidó).</p>
+            <form th:action="@{/usuarios/{id}/password(id=${usuarioId})}" th:object="${resetForm}" method="post" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Nueva contraseña</label>
+                        <input type="password" th:field="*{passwordNueva}" class="form-control" autocomplete="new-password"
+                               th:classappend="${#fields.hasErrors('passwordNueva')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{passwordNueva}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Confirmar contraseña</label>
+                        <input type="password" th:field="*{confirmacion}" class="form-control" autocomplete="new-password"
+                               th:classappend="${#fields.hasErrors('confirmacion')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{confirmacion}"></div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end pt-3 mt-3 border-top">
+                    <button type="submit" class="btn btn-dark">Restablecer contraseña</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

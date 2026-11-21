@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Iniciar sesión')}"></head>
+<body>
+<div class="login-page">
+
+    <!-- Lado izquierdo: marca -->
+    <div class="login-brand">
+        <img th:src="@{/img/logo-login.png}" alt="Ferretería Inversiones Christopher">
+        <h2>Sistema Web de Gestión</h2>
+    </div>
+
+    <!-- Lado derecho: formulario -->
+    <div class="login-form-side">
+        <div class="login-box">
+            <div class="eyebrow">Panel de administración</div>
+            <h1>Iniciar sesión</h1>
+            <p class="intro">Ingresa tus credenciales para acceder al sistema de la ferretería.</p>
+
+            <div th:if="${param.error}" class="alert alert-danger py-2 small">Usuario o contraseña incorrectos.</div>
+            <div th:if="${param.logout}" class="alert alert-success py-2 small">Cerraste sesión correctamente.</div>
+            <div th:if="${param.cambio}" class="alert alert-info py-2 small">Tus datos de acceso cambiaron. Inicia sesión nuevamente.</div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label for="username">Usuario</label>
+                    <input type="text" id="username" name="username" class="form-control"
+                           placeholder="nombre.apellido" required autofocus autocomplete="username">
+                </div>
+                <div class="mb-2">
+                    <label for="password">Contraseña</label>
+                    <input type="password" id="password" name="password" class="form-control"
+                           placeholder="••••••••" required autocomplete="current-password">
+                </div>
+
+                <div class="opciones">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" id="recordarme" name="remember-me">
+                        <label class="form-check-label fw-normal text-muted" for="recordarme">Recordarme</label>
+                    </div>
+                    <a href="#" id="olvido">¿Olvidaste tu contraseña?</a>
+                </div>
+                <div id="msgOlvido" class="alert alert-warning py-2 small d-none">
+                    Solicita al administrador del sistema que restablezca tu contraseña.
+                </div>
+
+                <button type="submit" class="btn-ingresar">Ingresar</button>
+            </form>
+
+            <p class="ayuda">¿Problemas para acceder? Contacta al administrador del sistema.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('olvido').addEventListener('click', function (e) {
+        e.preventDefault();
+        document.getElementById('msgOlvido').classList.remove('d-none');
+    });
+</script>
+</body>
+</html>

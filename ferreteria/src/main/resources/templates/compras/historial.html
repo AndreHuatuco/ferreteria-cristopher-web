@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Historial de compras')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('compras')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar('Historial por proveedor')}"></header>
+    <section class="content">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="titulo" th:text="${proveedor.razonSocial}">Proveedor</h1>
+                <p class="text-muted mb-0" th:text="'RUC ' + ${proveedor.ruc} + ' · Historial de compras'"></p>
+            </div>
+            <div class="d-flex gap-2">
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/proveedores}" class="btn btn-light">Volver a proveedores</a>
+                <a th:href="@{/compras/nueva}" class="btn btn-warning fw-bold">+ Registrar compra</a>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div><div class="label">Compras vigentes</div><h3 th:text="${cantidadVigentes}">0</h3></div>
+                    <div class="stat-icon"><i class="bi bi-cart-check"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div><div class="label">Total acumulado</div>
+                        <h3 th:text="'S/ ' + ${#numbers.formatDecimal(totalAcumulado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</h3></div>
+                    <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div><div class="label">Última compra</div>
+                        <h3 th:text="${ultimaCompra != null} ? ${#temporals.format(ultimaCompra.fecha, 'dd/MM/yyyy')} : '—'">—</h3></div>
+                    <div class="stat-icon"><i class="bi bi-calendar-event"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>N°</th><th>Fecha</th><th>Registrado por</th>
+                        <th class="text-end">Total</th><th>Estado</th><th>Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${compras}">
+                        <td th:text="${c.id}"></td>
+                        <td th:text="${#temporals.format(c.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td th:text="${c.usuario.nombreCompleto}"></td>
+                        <td class="text-end fw-semibold"
+                            th:text="'S/ ' + ${#numbers.formatDecimal(c.total, 1, 'COMMA', 2, 'POINT')}"></td>
+                        <td>
+                            <span class="badge" th:classappend="${c.anulada} ? 'bg-secondary' : 'bg-success'"
+                                  th:text="${c.estado}"></span>
+                        </td>
+                        <td>
+                            <a th:href="@{/compras/{id}(id=${c.id})}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Ver detalle</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(compras)}">
+                        <td colspan="6" class="text-center text-muted py-4">Este proveedor aún no tiene compras registradas.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

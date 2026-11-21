@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Productos')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar(${soloBajo} ? 'stock-bajo' : 'productos')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar(${soloBajo} ? 'Stock bajo' : 'Lista de productos')}"></header>
+    <section class="content">
+
+        <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="titulo" th:text="${soloBajo} ? 'Productos con stock bajo' : 'Productos'">Productos</h1>
+                <p class="text-muted mb-0"
+                   th:text="${soloBajo} ? 'Productos que necesitan reposición.' : 'Consulta y administra el inventario.'"></p>
+            </div>
+            <a sec:authorize="hasAnyRole('ADMIN','ALMACENERO')" th:href="@{/productos/nuevo}"
+               class="btn btn-warning fw-bold">+ Registrar producto</a>
+        </div>
+
+        <div class="panel">
+            <form th:unless="${soloBajo}" th:action="@{/productos}" method="get" class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <input type="text" name="q" th:value="${q}" class="form-control"
+                           placeholder="Buscar por nombre o código...">
+                </div>
+                <div class="col-md-4">
+                    <select name="categoriaId" class="form-select">
+                        <option value="">Todas las categorías</option>
+                        <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"
+                                th:selected="${categoriaId != null and categoriaId == c.id}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-dark">Buscar</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Código</th><th>Nombre</th><th>Categoría</th><th>Unidad</th>
+                        <th>P. venta</th><th class="text-center">Stock</th><th class="text-center">Mínimo</th>
+                        <th>Estado</th>
+                        <th sec:authorize="hasAnyRole('ADMIN','ALMACENERO')">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${productos}">
+                        <td th:text="${p.codigo}"></td>
+                        <td th:text="${p.nombre}"></td>
+                        <td th:text="${p.categoria.nombre}"></td>
+                        <td th:text="${p.unidad}"></td>
+                        <td th:text="'S/ ' + ${#numbers.formatDecimal(p.precioVenta, 1, 2)}"></td>
+                        <td class="text-center fw-bold" th:text="${p.stock}"></td>
+                        <td class="text-center" th:text="${p.stockMinimo}"></td>
+                        <td>
+                            <span class="badge" th:classappend="${p.stockBajo} ? 'bg-danger' : 'bg-success'"
+                                  th:text="${p.stockBajo} ? 'Stock bajo' : 'OK'"></span>
+                        </td>
+                        <td sec:authorize="hasAnyRole('ADMIN','ALMACENERO')">
+                            <div class="d-flex gap-1 flex-wrap">
+                                <form th:action="@{/productos/{id}/stock(id=${p.id})}" method="post" class="d-inline-flex gap-1">
+                                    <input type="number" name="stock" min="0" th:value="${p.stock}"
+                                           class="form-control form-control-sm" style="width:80px">
+                                    <button type="submit" class="btn btn-sm btn-dark" title="Actualizar stock">
+                                        <i class="bi bi-arrow-repeat"></i></button>
+                                </form>
+                                <a th:href="@{/productos/editar/{id}(id=${p.id})}"
+                                   class="btn btn-sm btn-outline-primary">Editar</a>
+                                <form th:action="@{/productos/eliminar/{id}(id=${p.id})}" method="post"
+                                      onsubmit="return confirm('¿Eliminar este producto?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(productos)}">
+                        <td colspan="9" class="text-center text-muted py-4">No se encontraron productos.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

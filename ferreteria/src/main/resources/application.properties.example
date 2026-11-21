@@ -1,0 +1,13 @@
+spring.application.name=ferreteria
+
+# --- Base de datos MySQL (nueva base: ferreteria_cristopher_web) ---
+spring.datasource.url=jdbc:mysql://localhost:3306/ferreteria_cristopher_web?useSSL=false&serverTimezone=America/Lima&allowPublicKeyRetrieval=true
+spring.datasource.username=root
+spring.datasource.password=TU_CONTRASEÑA
+
+# --- JPA / Hibernate ---
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+# --- Thymeleaf ---
+spring.thymeleaf.cache=false

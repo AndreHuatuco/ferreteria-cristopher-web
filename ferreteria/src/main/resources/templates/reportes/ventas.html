@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Reporte de ventas')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('reporte-ventas')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar('Reporte de ventas')}"></header>
+    <section class="content">
+
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <!-- Cabecera solo visible al imprimir -->
+        <div class="solo-imprimir">
+            <h4 class="mb-0">Ferretería Christopher - Reporte de ventas</h4>
+            <div>
+                <span th:text="${reporte.periodo.etiqueta} + ': ' + ${reporte.etiquetaPeriodo}"></span>
+                <span sec:authorize="hasRole('VENDEDOR')"> | Ventas de <strong th:text="${nombreUsuario}"></strong></span>
+                <span sec:authorize="hasRole('ADMIN')"> | Todas las ventas</span>
+            </div>
+            <small class="text-muted"
+                   th:text="'Generado el ' + ${#temporals.format(generado, 'dd/MM/yyyy HH:mm')}"></small>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="titulo">Reporte de ventas</h1>
+                <p class="text-muted mb-0">
+                    <span sec:authorize="hasRole('ADMIN')">Resumen de todas las ventas del periodo seleccionado.</span>
+                    <span sec:authorize="hasRole('VENDEDOR')">Resumen de sus ventas del periodo seleccionado.</span>
+                </p>
+            </div>
+            <div class="d-flex gap-2 no-imprimir">
+                <button type="button" class="btn btn-outline-dark" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Imprimir</button>
+                <a th:href="@{/reportes/ventas/excel(periodo=${reporte.periodo.codigo}, fecha=${reporte.fechaReferencia})}"
+                   class="btn btn-warning fw-bold"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
+            </div>
+        </div>
+
+        <!-- Filtro: periodo + fecha de referencia -->
+        <div class="panel mb-3 no-imprimir">
+            <form th:action="@{/reportes/ventas}" method="get" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Periodo</label>
+                    <select name="periodo" class="form-select">
+                        <option th:each="p : ${periodos}" th:value="${p.codigo}" th:text="${p.etiqueta}"
+                                th:selected="${p.codigo == reporte.periodo.codigo}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Fecha de referencia</label>
+                    <input type="date" name="fecha" class="form-control" th:value="${reporte.fechaReferencia}">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-dark">Generar</button>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <a th:href="@{/reportes/ventas}" class="btn btn-outline-secondary">Hoy</a>
+                </div>
+                <div class="col-md-2 d-flex gap-1 justify-content-end">
+                    <a class="btn btn-outline-secondary" title="Periodo anterior"
+                       th:href="@{/reportes/ventas(periodo=${reporte.periodo.codigo}, fecha=${reporte.fechaAnterior})}">
+                        <i class="bi bi-chevron-left"></i></a>
+                    <a class="btn btn-outline-secondary" title="Periodo siguiente"
+                       th:href="@{/reportes/ventas(periodo=${reporte.periodo.codigo}, fecha=${reporte.fechaSiguiente})}">
+                        <i class="bi bi-chevron-right"></i></a>
+                </div>
+            </form>
+        </div>
+
+        <p class="fw-semibold mb-3">
+            <i class="bi bi-calendar3"></i>
+            <span th:text="${reporte.periodo.etiqueta} + ': ' + ${reporte.etiquetaPeriodo}"></span>
+        </p>
+
+        <!-- Cifras principales (sin ventas anuladas) -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div>
+                        <div class="label">Total vendido</div>
+                        <h3 th:text="'S/ ' + ${#numbers.formatDecimal(reporte.totalVendido, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</h3>
+                        <div class="nota">No incluye ventas anuladas</div>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div>
+                        <div class="label">Cantidad de ventas</div>
+                        <h3 th:text="${reporte.cantidadVentas}">0</h3>
+                        <div class="nota" th:text="${reporte.cantidadAnuladas} + ' anulada(s) no contadas'"></div>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div>
+                        <div class="label">Ticket promedio</div>
+                        <h3 th:text="'S/ ' + ${#numbers.formatDecimal(reporte.ticketPromedio, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</h3>
+                        <div class="nota">Total vendido / cantidad de ventas</div>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-graph-up"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <!-- Ventas por vendedor: solo ADMIN -->
+            <div class="col-lg-6" sec:authorize="hasRole('ADMIN')">
+                <div class="panel h-100">
+                    <h5 class="fw-bold mb-3">Ventas por vendedor</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr><th>Vendedor</th><th class="text-end">Ventas</th><th class="text-end">Total</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="v : ${reporte.ventasPorVendedor}">
+                                <td th:text="${v.vendedor}"></td>
+                                <td class="text-end"><span class="badge bg-secondary" th:text="${v.cantidad}"></span></td>
+                                <td class="text-end fw-semibold"
+                                    th:text="'S/ ' + ${#numbers.formatDecimal(v.total, 1, 'COMMA', 2, 'POINT')}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(reporte.ventasPorVendedor)}">
+                                <td colspan="3" class="text-center text-muted py-3">Sin ventas en este periodo.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Productos más vendidos -->
+            <div class="col-12" th:classappend="${#authorization.expression('hasRole(''ADMIN'')')} ? 'col-lg-6'">
+                <div class="panel h-100">
+                    <h5 class="fw-bold mb-3">Productos más vendidos</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr><th>#</th><th>Código</th><th>Producto</th>
+                                <th class="text-end">Unidades</th><th class="text-end">Monto</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p, fila : ${reporte.productosMasVendidos}">
+                                <td th:text="${fila.count}"></td>
+                                <td th:text="${p.codigo}"></td>
+                                <td th:text="${p.nombre}"></td>
+                                <td class="text-end"><span class="badge bg-warning text-dark" th:text="${p.unidades}"></span></td>
+                                <td class="text-end fw-semibold"
+                                    th:text="'S/ ' + ${#numbers.formatDecimal(p.monto, 1, 'COMMA', 2, 'POINT')}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(reporte.productosMasVendidos)}">
+                                <td colspan="5" class="text-center text-muted py-3">Sin ventas en este periodo.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted">Se muestran los 10 productos con más unidades vendidas.</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listado de ventas del periodo -->
+        <div class="panel">
+            <h5 class="fw-bold mb-3">Ventas del periodo</h5>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>N°</th><th>Fecha</th><th>Cliente</th><th>Comprobante</th><th>Vendedor</th>
+                        <th class="text-end">Total</th><th>Estado</th><th class="no-imprimir">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="v : ${reporte.ventas}" th:classappend="${v.anulada} ? 'text-muted'">
+                        <td th:text="${v.id}"></td>
+                        <td th:text="${#temporals.format(v.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td th:text="${v.nombreCliente}"></td>
+                        <td><span class="badge bg-light text-dark border" th:text="${v.tipoComprobante}"></span></td>
+                        <td th:text="${v.usuario.nombreCompleto}"></td>
+                        <td class="text-end fw-semibold" th:classappend="${v.anulada} ? 'text-decoration-line-through'"
+                            th:text="'S/ ' + ${#numbers.formatDecimal(v.total, 1, 'COMMA', 2, 'POINT')}"></td>
+                        <td>
+                            <span class="badge" th:classappend="${v.anulada} ? 'bg-secondary' : 'bg-success'"
+                                  th:text="${v.estado}"></span>
+                        </td>
+                        <td class="no-imprimir">
+                            <a th:href="@{/ventas/{id}(id=${v.id})}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Ver detalle</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(reporte.ventas)}">
+                        <td colspan="8" class="text-center text-muted py-4">No hay ventas en este periodo.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <small class="text-muted">Las ventas anuladas aparecen tachadas y no suman en los totales.</small>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

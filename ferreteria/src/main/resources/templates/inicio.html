@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Inicio')}"></head>
+<body>
+<div th:replace="~{fragments :: sidebar('inicio')}"></div>
+<main class="main">
+    <header th:replace="~{fragments :: topbar(${tituloPanel})}"></header>
+    <section class="content">
+
+        <!-- =====================================================
+             PANEL DEL ADMINISTRADOR
+             ===================================================== -->
+        <th:block sec:authorize="hasRole('ADMIN')">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h1 class="titulo">Bienvenido al panel administrativo</h1>
+                    <p class="text-muted mb-0">Administra productos, compras, proveedores y reportes.</p>
+                </div>
+                <a th:href="@{/productos}" class="btn btn-warning fw-bold">Gestionar productos</a>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div><div class="label">Productos registrados</div><h3 th:text="${totalProductos}">0</h3></div>
+                        <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div><div class="label">Proveedores</div><h3 th:text="${totalProveedores}">0</h3></div>
+                        <div class="stat-icon"><i class="bi bi-people"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div>
+                            <div class="label">Compras realizadas</div>
+                            <h3 th:text="${cantidadCompras}">0</h3>
+                            <div class="nota" th:text="'Total: S/ ' + ${#numbers.formatDecimal(totalCompras, 1, 'COMMA', 2, 'POINT')}"></div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-cart"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div>
+                            <div class="label">Ventas registradas</div>
+                            <h3 th:text="${totalVentas}">0</h3>
+                            <div class="nota" th:text="'Total: S/ ' + ${#numbers.formatDecimal(montoVentas, 1, 'COMMA', 2, 'POINT')}"></div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel panel-acciones">
+                <div class="panel-head">
+                    <h5>Acciones rápidas</h5>
+                    <small>Accede rápidamente a las funciones administrativas.</small>
+                </div>
+                <div class="acciones-grid">
+                    <a th:href="@{/productos}" class="accion-card">
+                        <i class="bi bi-box-seam ico ico-amarillo"></i>
+                        <h6>Gestión de productos</h6><p>Registra y administra los productos.</p>
+                    </a>
+                    <a th:href="@{/compras/nueva}" class="accion-card">
+                        <i class="bi bi-cart-plus ico ico-gris"></i>
+                        <h6>Nueva compra</h6><p>Genera una compra a proveedores.</p>
+                    </a>
+                    <a th:href="@{/proveedores/nuevo}" class="accion-card">
+                        <i class="bi bi-people-fill ico ico-morado"></i>
+                        <h6>Registrar proveedor</h6><p>Agrega un nuevo proveedor.</p>
+                    </a>
+                    <a th:href="@{/ventas/nueva}" class="accion-card">
+                        <i class="bi bi-cart ico ico-azul"></i>
+                        <h6>Nueva venta</h6><p>Registra una venta y descuenta el stock.</p>
+                    </a>
+                    <a th:href="@{/clientes}" class="accion-card">
+                        <i class="bi bi-person-lines-fill ico ico-rojo"></i>
+                        <h6>Clientes</h6><p>Consulta y registra clientes.</p>
+                    </a>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- =====================================================
+             PANEL DEL ALMACENERO
+             ===================================================== -->
+        <th:block sec:authorize="hasRole('ALMACENERO')">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h1 class="titulo">Bienvenido al inventario</h1>
+                    <p class="text-muted mb-0">Administra los productos y controla el stock de la ferretería.</p>
+                </div>
+                <a th:href="@{/productos/nuevo}" class="btn btn-warning fw-bold">+ Registrar producto</a>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div><div class="label">Productos registrados</div><h3 th:text="${totalProductos}">0</h3></div>
+                        <div class="stat-icon"><i class="bi bi-table"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div><div class="label">Stock total</div><h3 th:text="${stockTotal}">0</h3></div>
+                        <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div><div class="label">Productos con stock bajo</div><h3 th:text="${totalStockBajo}">0</h3></div>
+                        <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div>
+                            <div class="label">Compras realizadas</div>
+                            <h3 th:text="${cantidadCompras}">0</h3>
+                            <div class="nota" th:text="'Total: S/ ' + ${#numbers.formatDecimal(totalCompras, 1, 'COMMA', 2, 'POINT')}"></div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-cart"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel panel-acciones">
+                <div class="panel-head">
+                    <h5>Acciones rápidas</h5>
+                    <small>Accede rápidamente a las funciones del inventario.</small>
+                </div>
+                <div class="acciones-grid">
+                    <a th:href="@{/productos/nuevo}" class="accion-card">
+                        <i class="bi bi-plus-lg ico ico-morado"></i>
+                        <h6>Registrar producto</h6><p>Agrega un nuevo producto al inventario.</p>
+                    </a>
+                    <a th:href="@{/productos}" class="accion-card">
+                        <i class="bi bi-box-seam ico ico-rojo"></i>
+                        <h6>Ver productos</h6><p>Consulta todos los productos registrados.</p>
+                    </a>
+                    <a th:href="@{/productos/stock-bajo}" class="accion-card">
+                        <i class="bi bi-exclamation-triangle-fill ico ico-amarillo"></i>
+                        <h6>Stock bajo</h6><p>Consulta productos que necesitan reposición.</p>
+                    </a>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- =====================================================
+             PANEL DEL VENDEDOR
+             (cifras de ventas y proformas del propio vendedor)
+             ===================================================== -->
+        <th:block sec:authorize="hasRole('VENDEDOR')">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h1 class="titulo">Bienvenido al panel de ventas</h1>
+                    <p class="text-muted mb-0">Gestiona ventas, proformas y consulta productos rápidamente.</p>
+                </div>
+                <a th:href="@{/ventas/nueva}" class="btn btn-warning fw-bold">+ Nueva venta</a>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div><div class="label">Ventas de hoy</div><h3 th:text="${ventasHoy}">0</h3></div>
+                        <div class="stat-icon"><i class="bi bi-cart"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div>
+                            <div class="label">Proformas</div>
+                            <h3 th:text="${totalProformas}">0</h3>
+                            <div class="nota">Pendientes de convertir</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-file-earmark-text"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <div><div class="label">Total vendido</div>
+                            <h3 th:text="'S/ ' + ${#numbers.formatDecimal(totalVendido, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</h3></div>
+                        <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel panel-acciones">
+                <div class="panel-head">
+                    <h5>Acciones rápidas</h5>
+                    <small>Accede rápidamente a las funciones de ventas.</small>
+                </div>
+                <div class="acciones-grid">
+                    <a th:href="@{/productos}" class="accion-card">
+                        <i class="bi bi-search ico ico-azul"></i>
+                        <h6>Buscar producto</h6><p>Consulta rápidamente la disponibilidad.</p>
+                    </a>
+                    <a th:href="@{/ventas/nueva}" class="accion-card">
+                        <i class="bi bi-cart ico ico-gris"></i>
+                        <h6>Nueva venta</h6><p>Registra una nueva venta.</p>
+                    </a>
+                    <a th:href="@{/proformas/nueva}" class="accion-card">
+                        <i class="bi bi-file-earmark-text ico ico-morado"></i>
+                        <h6>Nueva proforma</h6><p>Genera una proforma para el cliente.</p>
+                    </a>
+                    <a th:href="@{/clientes}" class="accion-card">
+                        <i class="bi bi-person-lines-fill ico ico-amarillo"></i>
+                        <h6>Clientes</h6><p>Consulta y registra clientes.</p>
+                    </a>
+                </div>
+            </div>
+        </th:block>
+
+    </section>
+</main>
+</body>
+</html>
